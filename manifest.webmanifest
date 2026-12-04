@@ -1,0 +1,23 @@
+{
+  "name": "Quatro Notatki",
+  "short_name": "Notatki",
+  "description": "Szybkie notatki i myśli z podziałem na działy. Działa bez zasięgu.",
+  "lang": "pl",
+  "id": "/notatki/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": [
+    {"src": "ikona-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "ikona-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "ikona-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "share_target": {
+    "action": "./",
+    "method": "GET",
+    "params": {"title": "title", "text": "text", "url": "url"}
+  }
+}

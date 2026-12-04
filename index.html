@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Quatro Notatki</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#000;--mute:#555;--line:#d9dde3;--ac:#1a5fd0;--soft:#f5f7fa;--ok:#1f7a45;--err:#c62828}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:3px solid var(--ac);position:sticky;top:0;background:#fff;z-index:5}
+header img{width:34px;height:34px;border-radius:9px}
+header .t{flex:1}
+header small{display:block;color:var(--mute);font-size:13px;line-height:1.2}
+header b{font-size:19px;font-weight:800;line-height:1.1}
+.sync{border:1px solid var(--line);background:#fff;border-radius:999px;min-height:38px;padding:0 12px;font:inherit;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.sync i{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.sync.ok i{background:var(--ok)}.sync.wait i{background:#f2a900}.sync.err i{background:var(--err)}
+main{padding:16px;display:grid;gap:16px;max-width:640px;margin:0 auto}
+.alert{background:var(--ac);color:#fff;border-radius:12px;padding:12px 14px;font-weight:600}
+.cap{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:12px}
+textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;font-size:16px;resize:vertical;background:#fff}
+textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 45%,transparent);outline-offset:1px}
+.dz{display:flex;flex-wrap:wrap;gap:6px}
+.dz button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:600}
+.dz button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.src{font-size:13px;color:var(--mute)}
+.btn{font:inherit;font-weight:700;border-radius:10px;min-height:50px;border:0;background:var(--ac);color:#fff;font-size:17px;width:100%}
+.btn:active{background:#154da9}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tabs button{flex:none;min-height:38px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:600;white-space:nowrap}
+.tabs button.on{background:#000;color:#fff;border-color:#000}
+.note{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:6px}
+.note p{margin:0;white-space:pre-wrap}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.meta .q{color:#b07800;font-weight:600}.meta .s{color:var(--ok);font-weight:600}
+.acts{display:flex;gap:8px}
+.acts button{min-height:38px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;font-weight:600}
+.note.done p{text-decoration:line-through;color:var(--mute)}
+.empty{color:var(--mute);padding:8px 0}
+details{background:var(--soft);border-radius:12px;padding:12px 14px}
+summary{font-weight:700;cursor:pointer}
+details input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;margin:8px 0}
+details .btn{min-height:44px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><img src="ikona-192.png" alt="Quatro Vend"><div class="t"><small>Quatro Vend</small><b>Notatki</b></div><button class="sync" id="sync" type="button"><i></i><span id="syncTxt">Offline</span></button></header>
+<main>
+  <div class="alert" id="alert" hidden></div>
+  <form class="cap" id="cap">
+    <textarea id="txt" placeholder="Myśl, ważna rzecz, coś do kupienia, zadanie dla pracownika…" aria-label="Notatka"></textarea>
+    <div class="src" id="srcInfo" hidden></div>
+    <div class="dz" id="dz"></div>
+    <button class="btn">Zapisz notatkę</button>
+  </form>
+  <div class="tabs" id="tabs"></div>
+  <section id="list"></section>
+  <details id="cfg"><summary>Ustawienia synchronizacji</summary>
+    <p class="src">Adres skryptu Google (Apps Script) z instrukcji. Bez niego notatki zostają tylko w telefonie.</p>
+    <input id="url" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url">
+    <input id="key" placeholder="Klucz dostępu">
+    <button class="btn" type="button" id="saveCfg">Zapisz i synchronizuj</button>
+  </details>
+</main>
+<div class="toast" id="toast"></div>
+<script>
+{
+const DZ=["Zakupy","Zadania dla pracowników","Magazyn","Serwis i automaty","Klienci","Biuro i finanse","Pomysły"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const stamp=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+let notes=load("qn_notes",[]),cfg=load("qn_cfg",{url:"",key:""}),dz=load("qn_dz","Zakupy"),tab="",shared=null;
+
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2000)}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),t=a.currentTime;[[0,1318],[.16,1568]].forEach(([o,f])=>{const g=a.createGain(),s=a.createOscillator();s.frequency.value=f;g.gain.setValueAtTime(0,t+o);g.gain.linearRampToValueAtTime(.25,t+o+.02);g.gain.exponentialRampToValueAtTime(.001,t+o+.14);s.connect(g).connect(a.destination);s.start(t+o);s.stop(t+o+.15)})}catch(_){}}
+function render(){
+  $("dz").innerHTML=DZ.map(d=>`<button type="button" data-dz="${esc(d)}" class="${d===dz?"on":""}">${esc(d)}</button>`).join("");
+  $("tabs").innerHTML=[["","Wszystkie"],...DZ.map(d=>[d,d])].map(([k,l])=>`<button type="button" data-tab="${esc(k)}" class="${k===tab?"on":""}">${esc(l)} ${notes.filter(n=>!n.done&&(!k||n.dzial===k)).length||""}</button>`).join("");
+  const L=notes.filter(n=>!tab||n.dzial===tab).sort((a,b)=>(a.done-b.done)||b.created.localeCompare(a.created));
+  $("list").innerHTML=L.length?L.map(n=>`<div class="note${n.done?" done":""}"><p>${esc(n.text)}</p><div class="meta"><span>${esc(n.dzial)}</span>${n.grupa?`<span>WhatsApp · ${esc(n.grupa)}</span>`:""}<span>${esc(n.created.slice(8,10)+"."+n.created.slice(5,7)+n.created.slice(10))}</span>${n.synced?`<span class="s">wysłane</span>`:`<span class="q">czeka na wysłanie</span>`}</div>
+    <div class="acts"><button type="button" data-done="${esc(n.id)}">${n.done?"Przywróć":"Załatwione"}</button><button type="button" data-del="${esc(n.id)}">Usuń</button></div></div>`).join(""):`<p class="empty">Brak notatek. Napisz pierwszą powyżej albo w WhatsAppie przytrzymaj wiadomość → Udostępnij → Notatki.</p>`;
+  const q=notes.filter(n=>!n.synced).length,s=$("sync");
+  s.className="sync "+(!cfg.url?"":!navigator.onLine?"wait":q?"wait":"ok");
+  $("syncTxt").textContent=!cfg.url?"Tylko w telefonie":!navigator.onLine?`Offline · ${q} w kolejce`:q?`Wysyłam ${q}`:"Zsynchronizowane";
+  $("url").value=cfg.url;$("key").value=cfg.key;
+}
+function save(){store("qn_notes",notes);render()}
+let syncing=false;
+async function sync(){
+  if(syncing||!cfg.url||!navigator.onLine)return;syncing=true;
+  try{
+    const q=notes.filter(n=>!n.synced||n.dirty);
+    if(q.length){
+      const r=await fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:cfg.key,action:"notes",notes:q.map(({synced,dirty,...n})=>n)})});
+      const j=await r.json();if(!j.ok)throw new Error(j.error||"błąd");
+      q.forEach(n=>{n.synced=true;n.dirty=false});store("qn_notes",notes);
+    }
+    const r2=await fetch(cfg.url+"?action=alerts&key="+encodeURIComponent(cfg.key));const a=await r2.json();
+    if(a.ok&&a.alerts&&a.alerts.length){const t=a.alerts.join(" · ");if($("alert").textContent!==t){$("alert").textContent=t;$("alert").hidden=false;beep()}}else{$("alert").hidden=true}
+  }catch(e){$("sync").className="sync err";$("syncTxt").textContent="Błąd synchronizacji";syncing=false;return}
+  syncing=false;render();
+}
+function fromShare(){
+  const p=new URLSearchParams(location.search),t=[p.get("title"),p.get("text"),p.get("url")].filter(Boolean).join("\n").trim();
+  if(!t)return;
+  let grupa="",body=t;
+  const m=t.match(/^\[?\d{1,2}[./]\d{1,2}[./]\d{2,4},?\s+\d{1,2}:\d{2}\]?\s*(?:-\s*)?([^:]{1,60}):\s*([\s\S]*)$/);
+  if(m){grupa=m[1].trim();body=m[2].trim()}
+  shared={grupa};$("txt").value=body;$("srcInfo").textContent="Udostępnione"+(grupa?" od: "+grupa:"")+". Wybierz dział i zapisz.";$("srcInfo").hidden=false;
+  history.replaceState(null,"",location.pathname);
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.dz){dz=b.dataset.dz;store("qn_dz",dz);render()}
+  else if(b.dataset.tab!==undefined){tab=b.dataset.tab;render()}
+  else if(b.dataset.done){const n=notes.find(x=>x.id===b.dataset.done);n.done=!n.done;n.dirty=true;save();sync()}
+  else if(b.dataset.del){const n=notes.find(x=>x.id===b.dataset.del);if(b.dataset.sure){n.deleted=true;n.done=true;n.dirty=true;notes=notes.filter(x=>x!==n);if(n.synced){notes.push(Object.assign(n,{hidden:true}))}save();sync()}else{b.dataset.sure="1";b.textContent="Na pewno?";setTimeout(()=>{b.dataset.sure="";b.textContent="Usuń"},2500)}}
+  else if(b.id==="saveCfg"){cfg={url:$("url").value.trim(),key:$("key").value.trim()};store("qn_cfg",cfg);toast("Zapisano");sync()}
+  else if(b.id==="sync"){if(!cfg.url){$("cfg").open=true;$("url").focus()}else sync()}
+});
+$("cap").addEventListener("submit",e=>{
+  e.preventDefault();const v=$("txt").value.trim();if(!v){$("txt").focus();return}
+  notes.push({id:"n"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),text:v,dzial:dz,src:shared?"whatsapp":"telefon",grupa:shared?.grupa||"",created:stamp(),done:false,synced:false});
+  shared=null;$("txt").value="";$("srcInfo").hidden=true;save();toast("Zapisano");sync();
+});
+const _render=render;render=function(){const all=notes;notes=all.filter(n=>!n.hidden);_render();notes=all};
+window.addEventListener("online",()=>{render();sync()});window.addEventListener("offline",render);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+setInterval(sync,5*60000);
+fromShare();render();sync();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
